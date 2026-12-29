@@ -9,10 +9,8 @@
 function initClouds() {
     clouds = [];
 
-    // 雲画像を事前ロード（全雲で共有）
-    const cloudImg = new Image();
-    cloudImg.onload = () => {};
-    cloudImg.src = CloudImages.cloud1;
+    // 雲画像（全雲で共有）
+    const cloudImg = getImage(CloudImages.cloud1);
 
     // 1つ目の起点X座標をランダムに設定
     let currentPosX = Math.random() * GameConfig.CANVAS_WIDTH;
@@ -78,7 +76,7 @@ function updateClouds() {
 // 画像ロード完了済みの雲のみ描画する
 function drawClouds(g) {
     clouds.forEach(cloud => {
-        if (cloud.image.complete) {
+        if (isImageReady(cloud.image)) {
         g.drawImage(cloud.image, cloud.posx, cloud.posy);
         }
     });

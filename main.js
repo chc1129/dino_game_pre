@@ -13,7 +13,9 @@ let jumpPressed = false;
 let groundTiles = [];
 let groundTileWidth = 0;
 let clouds = [];
-let animationId = 0;
+let animationId = null;
+let lastTime    = null; // 前回のloop()の時刻
+let elapsed     = 0;    // まだ更新に使っていない経過時間(ms)
 
 // ゲーム起動時の処理
 window.onload = function () {
@@ -29,17 +31,24 @@ window.onload = function () {
 };
 
 
-// ゲームループ（requestAnimationFrameで約60FPS）
-function loop() {
-    mainloop();
+// ゲームループ
+// requestAnimationFrameの間隔は画面のリフレッシュレートで変わるため、
+// 経過時間に応じた回数だけ更新し、どの画面でも毎秒60回の更新に揃える
+function loop(now = performance.now()) {
+    if (lastTime !== null) {
+        elapsed += Math.min(Math.max(now - lastTime, 0), GameConfig.MAX_FRAME_DELTA);
+    }
+    lastTime = now;
+
+    // 60Hz画面でのわずかな時刻のずれで更新が飛ばないよう、1msの余裕を持たせる
+    while (elapsed >= GameConfig.FRAME_TIME - 1) {
+        update();
+        elapsed -= GameConfig.FRAME_TIME;
+    }
+    draw();
+
     // アニメーションIDを保持してキャンセルできるようにする
     animationId = requestAnimationFrame(loop);
-}
-
-// 毎フレームの処理：更新→描画の順で実行
-function mainloop() {
-    update();
-    draw();
 }
 
 
@@ -50,6 +59,10 @@ function init() {
         cancelAnimationFrame(animationId);
         animationId = null;
     }
+    lastTime = null;
+    elapsed  = 0;
+
+    preloadImages(); // sprite.jsで定義
 
     // 生成と初期化を createPlayer() に一本化
     player = createPlayer();
@@ -60,10 +73,8 @@ function init() {
         enemies.push(createEnemy(startX)); // enemy.jsで定義
     });
 
-    // ゲームオーバー画像を事前ロード
-    gameOverImg     = new Image();
-    gameOverImg.onload = () => {};
-    gameOverImg.src = CharacterImages.chrgameover;
+    // ゲームオーバー画像
+    gameOverImg = getImage(CharacterImages.chrgameover);
 
     initClouds();  // cloud.jsで定義
     initGround();  // ground.jsで定義
@@ -86,7 +97,8 @@ function draw() {
     if      (scene === Scenes.Title)    { drawTitle(g);                         }
     else if (scene === Scenes.GameMain) { drawGame(g, player, enemies, score);  }
     else if (scene === Scenes.GameOver) {
-        drawGame(g, player, enemies, score);
+        // 走る恐竜とゲームオーバー画像が重ならないよう、playerは描画しない
+        drawGame(g, null, enemies, score);
         drawGameOver(g, player, gameOverImg);
     }
     // GameOverはdrawGame()の上にdrawGameOver()をオーバーレイ
@@ -95,6 +107,13 @@ function draw() {
 
 // キー押下処理
 function keydown(e) {
+    // スペースや矢印キーでページがスクロールするのを防ぐ
+    if (JUMP_KEYS.includes(e.key)) e.preventDefault();
+
+    // キー押しっぱなしの自動リピートでは画面を切り替えない
+    // （ジャンプ中に衝突すると、ゲームオーバー画面が見えないまま再スタートするため）
+    if (e.repeat && scene !== Scenes.GameMain) return;
+
     if (scene === Scenes.Title) {
         if (e.key === " " || e.key === "Enter") {
         scene = Scenes.GameMain;

@@ -8,10 +8,8 @@
 // @returns {Sprite} 初期化済みの敵Spriteオブジェクト
 function createEnemy(startX) {
     const enemy = new Sprite();
-    enemy.image = new Image();
-    enemy.image.onload = () => {};
 
-    enemy.image.src    = EnemyImages.enemy01;
+    enemy.image        = getImage(EnemyImages.enemy01);
     enemy.posx         = startX;
     enemy.posy         = GameConfig.GROUND_LEVEL;
     enemy.r            = GameConfig.ENEMY_RADIUS;
@@ -40,8 +38,7 @@ function respawnEnemy(enemy, enemies) {
     const enemyType = EnemyTypes[enemyTypeKey];
 
     enemy.type = enemyTypeKey;
-    enemy.image.onload = () => {};
-    enemy.image.src = EnemyImages[enemyType.imageKey];
+    enemy.image = getImage(EnemyImages[enemyType.imageKey]);
     enemy.posy = enemyType.posY;
     enemy.isAnimated = enemyType.isAnimated;
 
@@ -50,12 +47,11 @@ function respawnEnemy(enemy, enemies) {
         enemy.posy = enemyType.posYList[Math.floor(Math.random() * enemyType.posYList.length)];
     }
     
-    // 画面右端から出現（他の敵が画面外にいる場合はその位置からinterval分後）
+    // 画面右端の外側から出現し、他の敵とは最低でもinterval分の間隔をあける
     const otherEnemy = enemies.find(e => e !== enemy);
-    if (otherEnemy && otherEnemy.posx > GameConfig.CANVAS_WIDTH) {
-        enemy.posx = otherEnemy.posx + enemy.interval;
-    } else {
-        enemy.posx = GameConfig.CANVAS_WIDTH;
+    enemy.posx = GameConfig.CANVAS_WIDTH + GameConfig.ENEMY_HALF_WIDTH;
+    if (otherEnemy) {
+        enemy.posx = Math.max(enemy.posx, otherEnemy.posx + enemy.interval);
     }
 }
 
@@ -67,14 +63,11 @@ function updateEnemyAnimation(enemies, frameCnt) {
     enemies.forEach(enemy => {
         // アニメーションフラグがtrueかつプテラの場合
         if (enemy.isAnimated && enemy.type === 'pteranodon') {
-            enemy.image = new Image();
-            enemy.image.onload = () => {};
-
             // フレームカウンタで画像を交互に切り替え
             if (frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD) {
-                enemy.image.src = EnemyImages.enemy04;
+                enemy.image = getImage(EnemyImages.enemy04);
             } else {
-                enemy.image.src = EnemyImages.enemy05;
+                enemy.image = getImage(EnemyImages.enemy05);
             }
         }
     });
@@ -92,8 +85,8 @@ function updateEnemies(enemies, player) {
         // 敵の位置更新
         enemy.posx = enemy.posx - (enemy.speed + enemy.acceleration);
 
-        // 画面左端を超えたら再配置
-        if (enemy.posx < 0) {
+        // 画面左端から完全に出たら再配置（posxは画像の中心座標）
+        if (enemy.posx + GameConfig.ENEMY_HALF_WIDTH < 0) {
             respawnEnemy(enemy, enemies);
             return;
         }
