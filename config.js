@@ -6,21 +6,19 @@ const GameConfig = {
   GROUND_LEVEL: 400,
   PLAYER_START_X: 100,
   PLAYER_START_Y: 400,
-  PLAYER_RADIUS: 16,
   PLAYER_INITIAL_SPEED: 0,
   PLAYER_INITIAL_ACCEL: 0,
   PLAYER_JUMP_SPEED: -23,
   PLAYER_JUMP_ACCEL: 1.5,
   ENEMY_HALF_WIDTH: 50,  // 敵画像の幅の半分（最大幅99pxのサボテン3に合わせる）
   ENEMY_START_X: 1074,   // 画面右端の外側（CANVAS_WIDTH + ENEMY_HALF_WIDTH）
-  ENEMY_RADIUS: 25,
   ENEMY_INITIAL_SPEED: 10,
   ENEMY_MAX_SPEED: 30,  // 敵の最大速度
   ENEMY_ACCELERATION: 0,
   ENEMY_ACCEL_FACTOR: 100000,
+  ENEMY_INTERVALS: [300, 400, 600], // 敵同士の最低間隔の候補(px)
   FRAME_COUNTER_RESET:10,
   FRAME_ANIMATION_THRESHOLD:6,
-  GAME_OVER_POS:250,
 };
 
 // シーン定義
@@ -32,28 +30,28 @@ const Scenes = {
 
 // Enemy types
 const EnemyTypes = {
+  // サボテン1
   cactus1: {
-    name: 'サボテン1',
     imageKey: 'enemy01',
     posY:400,
     isAnimated: false,
   },
+  // サボテン2
   cactus2: {
-    name: 'サボテン2',
     imageKey: 'enemy02',
     posY:400,
     isAnimated: false,
   },
+  // サボテン3
   cactus3: {
-    name: 'サボテン3',
     imageKey: 'enemy03',
     posY:410,
     isAnimated: false,
   },
+  // プテラノドン
   pteranodon: {
-    name: 'プテラノドン',
     imageKey: 'enemy04',
-    animImageKeys: 'enemy05',
+    animImageKey: 'enemy05', // 羽ばたきのもう1枚
     posYList: [300, 350, 400],
     isAnimated: true,
   }
@@ -82,6 +80,64 @@ const EnemyImages = {
   enemy03: "./img/saboten03.png",
   enemy04: "./img/putera01.png",
   enemy05: "./img/putera02.png",
+};
+
+// 当たり判定の四角形を作る
+// 座標は画像の左上を(0, 0)としたピクセル位置で書き、描画と同じ「画像の中心」基準に直して返す
+// @param {number} width   - 画像の幅
+// @param {number} height  - 画像の高さ
+// @param {number[][]} rects - [左, 上, 右, 下] の配列
+function createHitBoxes(width, height, rects) {
+  return rects.map(([left, top, right, bottom]) => ({
+    left:   left   - width  / 2,
+    top:    top    - height / 2,
+    right:  right  - width  / 2,
+    bottom: bottom - height / 2,
+  }));
+}
+
+// 絵の輪郭より少し内側にしてある（左右は約10px、恐竜の足元とサボテンの先端は約20px）。
+// 輪郭ぴったりにすると、敵の間隔が今のままでは避けられない配置が大幅に増えるため
+const PLAYER_HIT_BOXES = createHitBoxes(90, 90, [
+  [40, 17, 60, 33], // 頭
+  [38, 33, 52, 50], // 首
+  [20, 50, 48, 66], // 胴
+]);
+
+// 画像ごとの当たり判定。画像を差し替えたら、ここも合わせて直す
+const HitBoxes = {
+  [CharacterImages.chrRun1]: PLAYER_HIT_BOXES,
+  [CharacterImages.chrRun2]: PLAYER_HIT_BOXES,
+  [CharacterImages.chrJump]: PLAYER_HIT_BOXES,
+  // サボテン1
+  [EnemyImages.enemy01]: createHitBoxes(90, 90, [
+    [38, 27, 54, 86], // 幹
+    [32, 31, 38, 58], // 左の枝
+    [54, 27, 60, 56], // 右の枝
+  ]),
+  // サボテン2（枝は細いので幹だけで判定する）
+  [EnemyImages.enemy02]: createHitBoxes(90, 90, [
+    [38, 53, 50, 86], // 幹
+  ]),
+  // サボテン3（3本並び）
+  [EnemyImages.enemy03]: createHitBoxes(99, 69, [
+    [11, 24, 21, 65], // 左の幹
+    [42, 24, 54, 65], // 中央の幹
+    [78, 24, 87, 65], // 右の幹
+    [11, 24, 87, 42], // 枝
+  ]),
+  // プテラ（翼が上）
+  [EnemyImages.enemy04]: createHitBoxes(75, 75, [
+    [14, 22, 20, 29], // 頭
+    [18, 27, 56, 38], // 胴
+    [33, 13, 45, 27], // 翼
+  ]),
+  // プテラ（翼が下）
+  [EnemyImages.enemy05]: createHitBoxes(75, 75, [
+    [14, 22, 20, 29], // 頭
+    [18, 27, 56, 38], // 胴
+    [33, 38, 45, 48], // 翼
+  ]),
 };
 
 const JUMP_KEYS = [" ", "ArrowUp", "Enter"];

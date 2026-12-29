@@ -9,15 +9,12 @@
 function createEnemy(startX) {
     const enemy = new Sprite();
 
-    enemy.image        = getImage(EnemyImages.enemy01);
+    enemy.setImage(EnemyImages.enemy01);
     enemy.posx         = startX;
     enemy.posy         = GameConfig.GROUND_LEVEL;
-    enemy.r            = GameConfig.ENEMY_RADIUS;
     enemy.speed        = GameConfig.ENEMY_INITIAL_SPEED;
     enemy.acceleration = GameConfig.ENEMY_ACCELERATION;
     enemy.type         = 'cactus1';
-    enemy.isAnimated   = false;
-    enemy.interval     = 400;
 
     return enemy;
 }
@@ -25,25 +22,24 @@ function createEnemy(startX) {
 
 
 // 画面外に出た敵を再配置する
-// 敵種類・出現位置・アニメーションフラグをランダムに再設定する
+// 敵種類・出現位置をランダムに再設定する
 // @param {Sprite} enemy    - 再配置する敵
 // @param {Sprite[]} enemies - 全敵の配列（最右端座標の取得に使用）
 function respawnEnemy(enemy, enemies) {
     // 出現間隔をランダムに選択
-    const intervals = [300, 400, 600];
-    enemy.interval = intervals[Math.floor(Math.random() * intervals.length)];
+    const intervals = GameConfig.ENEMY_INTERVALS;
+    const interval = intervals[Math.floor(Math.random() * intervals.length)];
 
     // 敵スポーン確率テーブルからランダムに敵種類を選択
     const enemyTypeKey = ENEMY_SPAWN_TABLE[Math.floor(Math.random() * ENEMY_SPAWN_TABLE.length)];
     const enemyType = EnemyTypes[enemyTypeKey];
 
     enemy.type = enemyTypeKey;
-    enemy.image = getImage(EnemyImages[enemyType.imageKey]);
+    enemy.setImage(EnemyImages[enemyType.imageKey]);
     enemy.posy = enemyType.posY;
-    enemy.isAnimated = enemyType.isAnimated;
 
     // アニメーションありの敵(プテラ)はposYリストからランダムに高さを選択
-    if (enemyType.isAnimated === true) {
+    if (enemyType.isAnimated) {
         enemy.posy = enemyType.posYList[Math.floor(Math.random() * enemyType.posYList.length)];
     }
     
@@ -51,7 +47,7 @@ function respawnEnemy(enemy, enemies) {
     const otherEnemy = enemies.find(e => e !== enemy);
     enemy.posx = GameConfig.CANVAS_WIDTH + GameConfig.ENEMY_HALF_WIDTH;
     if (otherEnemy) {
-        enemy.posx = Math.max(enemy.posx, otherEnemy.posx + enemy.interval);
+        enemy.posx = Math.max(enemy.posx, otherEnemy.posx + interval);
     }
 }
 
@@ -61,15 +57,14 @@ function respawnEnemy(enemy, enemies) {
 // @param {number} frameCnt  - フレームカウンタ
 function updateEnemyAnimation(enemies, frameCnt) {
     enemies.forEach(enemy => {
-        // アニメーションフラグがtrueかつプテラの場合
-        if (enemy.isAnimated && enemy.type === 'pteranodon') {
-            // フレームカウンタで画像を交互に切り替え
-            if (frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD) {
-                enemy.image = getImage(EnemyImages.enemy04);
-            } else {
-                enemy.image = getImage(EnemyImages.enemy05);
-            }
-        }
+        const enemyType = EnemyTypes[enemy.type];
+        if (!enemyType.isAnimated) return;
+
+        // フレームカウンタで画像を交互に切り替え
+        const imageKey = frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD
+            ? enemyType.imageKey
+            : enemyType.animImageKey;
+        enemy.setImage(EnemyImages[imageKey]);
     });
 }
 
@@ -92,12 +87,7 @@ function updateEnemies(enemies, player) {
         }
 
         // 当たり判定処理
-        // 円形で当たり判定（2点間距離が半径の合計より小さければ衝突）
-        const dx = player.posx - enemy.posx;
-        const dy = player.posy - enemy.posy;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < player.r + enemy.r) {
-            // Hit!!!!
+        if (isColliding(player, enemy)) { // collision.jsで定義
             isHit = true;
         }
     });

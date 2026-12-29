@@ -2,22 +2,6 @@
 // player.js
 // プレイヤーの初期化・更新・アニメーション処理
 // ============================================================
-/*
-// プレイヤーの初期化
-// @param {Sprite} player - プレイヤーのSpriteオブジェクト
-function initPlayer(player) {
-    player.image = new Image();
-
-    player.image.src    = CharacterImages.chrRun1;
-    player.posx         = GameConfig.PLAYER_START_X;
-    player.posy         = GameConfig.PLAYER_START_Y;
-    player.r            = GameConfig.PLAYER_RADIUS;
-    player.speed        = GameConfig.PLAYER_INITIAL_SPEED;
-    player.acceleration = GameConfig.PLAYER_INITIAL_ACCEL;
-
-    return player;
-}
-*/
 
 // プレイヤーの移動・着地処理
 // @param {Sprite} player - プレイヤーのSpriteオブジェクト
@@ -32,7 +16,6 @@ function updatePlayer(player) {
         player.posy = GameConfig.GROUND_LEVEL;
         player.speed = 0;
         player.acceleration = 0;
-        //jumpPressed = false;
         return true; // 着地した
     }
     return false; // 空中にいる
@@ -45,13 +28,13 @@ function updatePlayer(player) {
 function updatePlayerAnimation(player, frameCnt) {
     if (player.posy < GameConfig.GROUND_LEVEL) {
         // 空中（ジャンプ中）はジャンプ画像を表示
-        player.image = getImage(CharacterImages.chrJump);
+        player.setImage(CharacterImages.chrJump);
     } else {
         // 地面では走りアニメーションを交互に切り替え
         if (frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD) {
-            player.image = getImage(CharacterImages.chrRun1);
+            player.setImage(CharacterImages.chrRun1);
         } else {
-            player.image = getImage(CharacterImages.chrRun2);
+            player.setImage(CharacterImages.chrRun2);
         }
     }
 }
@@ -63,10 +46,9 @@ function createPlayer() {
     // Spriteインスタンスの生成もplayer.js内で完結させる
     const player = new Sprite();
 
-    player.image        = getImage(CharacterImages.chrRun1);
+    player.setImage(CharacterImages.chrRun1);
     player.posx         = GameConfig.PLAYER_START_X;
     player.posy         = GameConfig.PLAYER_START_Y;
-    player.r            = GameConfig.PLAYER_RADIUS;
     player.speed        = GameConfig.PLAYER_INITIAL_SPEED;
     player.acceleration = GameConfig.PLAYER_INITIAL_ACCEL;
 
