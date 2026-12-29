@@ -45,13 +45,13 @@ function updatePlayer(player) {
 function updatePlayerAnimation(player, frameCnt) {
     if (player.posy < GameConfig.GROUND_LEVEL) {
         // 空中（ジャンプ中）はジャンプ画像を表示
-        player.image.src = CharacterImages.chrJump;
+        player.image = getImage(CharacterImages.chrJump);
     } else {
         // 地面では走りアニメーションを交互に切り替え
         if (frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD) {
-            player.image.src = CharacterImages.chrRun1;
+            player.image = getImage(CharacterImages.chrRun1);
         } else {
-            player.image.src = CharacterImages.chrRun2;
+            player.image = getImage(CharacterImages.chrRun2);
         }
     }
 }
@@ -63,20 +63,12 @@ function createPlayer() {
     // Spriteインスタンスの生成もplayer.js内で完結させる
     const player = new Sprite();
 
-    player.image = new Image();
-
-    // srcのセット前にonloadを定義
-    player.image.onload = () => {
-        player.imageLoaded = true;
-    };
-
-    player.image.src    = CharacterImages.chrRun1;
+    player.image        = getImage(CharacterImages.chrRun1);
     player.posx         = GameConfig.PLAYER_START_X;
     player.posy         = GameConfig.PLAYER_START_Y;
     player.r            = GameConfig.PLAYER_RADIUS;
     player.speed        = GameConfig.PLAYER_INITIAL_SPEED;
     player.acceleration = GameConfig.PLAYER_INITIAL_ACCEL;
-    player.imageLoaded  = false; // 画像ロード完了フラグ
 
     return player; // 生成したインスタンスを返す
 }

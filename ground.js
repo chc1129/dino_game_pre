@@ -20,11 +20,8 @@ function initGround() {
 
     for (let i = 0; i < tileCount; i++) {
         const randkey = groundKeys[Math.floor(Math.random() * groundKeys.length)];
-        const img = new Image();
-        img.onload = () => {};
-        img.src = GroundImages[randkey];
         groundTiles.push({
-            image: img,
+            image: getImage(GroundImages[randkey]),
             posx: i * groundTileWidth,        // タイルを横に並べる
             posy: GameConfig.GROUND_LEVEL,    // 地面の位置に合わせて調整
         });
@@ -39,9 +36,13 @@ function updateGround(scrollSpeed) {
     // groundのキー一覧を配列化
     const groundKeys = Object.keys(GroundImages);
 
+    // 先に全タイルを動かす（移動と再配置を同時に行うと、
+    // 移動前のタイルを基準に再配置してしまい地面に隙間ができる）
     groundTiles.forEach(tile => {
         tile.posx -= scrollSpeed;
+    });
 
+    groundTiles.forEach(tile => {
         // タイルが画面左端から完全に出たら、右端に新しいタイルを追加
         if (tile.posx + groundTileWidth < 0) {
         // 現在のタイルの中で最も右にあるタイルを見つける
@@ -53,9 +54,7 @@ function updateGround(scrollSpeed) {
         // 新しいタイルをランダムで選択
         const randkey = groundKeys[Math.floor(Math.random() * groundKeys.length)];
 
-        tile.image = new Image();
-        tile.image.onload = () => {};
-        tile.image.src = GroundImages[randkey];
+        tile.image = getImage(GroundImages[randkey]);
         }
     });
 }
@@ -64,7 +63,7 @@ function updateGround(scrollSpeed) {
 
 function drawGround(g) {
     groundTiles.forEach(tile => {
-        if (tile.image.complete) {
+        if (isImageReady(tile.image)) {
             g.drawImage(tile.image, tile.posx, tile.posy);
         }
     });

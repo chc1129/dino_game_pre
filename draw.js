@@ -25,6 +25,7 @@ function drawTitle(g) {
 
 // ゲームプレイ中の描画
 // 背景→雲→地面→キャラ・敵→スコアの順に描画する（手前のものを後に描く）
+// playerがnullの場合はプレイヤーを描画しない（ゲームオーバー時）
 function drawGame(g, player, enemies, score) {
     // 背景クリア
     g.fillStyle = "rgb(200,200,200)";
@@ -36,7 +37,7 @@ function drawGame(g, player, enemies, score) {
     drawGround(g);
 
     // キャラクタ描画
-    player.draw(g);
+    if (player) player.draw(g);
 
     // 敵描画
     // enemiesがnull・undefinedの場合に備えてガード処理を追加
@@ -68,7 +69,7 @@ function drawGameOver(g, player, gameOverImg) {
         GameConfig.CANVAS_HEIGHT / 2);
 
     // ゲームオーバー用のキャラクタ画像を描画
-    if (gameOverImg && gameOverImg.complete) {
+    if (isImageReady(gameOverImg)) {
         g.drawImage(
             gameOverImg,
             player.posx - gameOverImg.width  / 2, // playerの座標に合わせて描画

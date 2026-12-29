@@ -1,4 +1,6 @@
 const GameConfig = {
+  FRAME_TIME: 1000 / 60,    // 1回の更新にあたる時間(ms)。画面のリフレッシュレートに依存しない
+  MAX_FRAME_DELTA: 100,     // タブ復帰時などに一気に進まないようにする上限(ms)
   CANVAS_WIDTH: 1024,
   CANVAS_HEIGHT: 480,
   GROUND_LEVEL: 400,
@@ -9,7 +11,8 @@ const GameConfig = {
   PLAYER_INITIAL_ACCEL: 0,
   PLAYER_JUMP_SPEED: -23,
   PLAYER_JUMP_ACCEL: 1.5,
-  ENEMY_START_X: 1024,
+  ENEMY_HALF_WIDTH: 50,  // 敵画像の幅の半分（最大幅99pxのサボテン3に合わせる）
+  ENEMY_START_X: 1074,   // 画面右端の外側（CANVAS_WIDTH + ENEMY_HALF_WIDTH）
   ENEMY_RADIUS: 25,
   ENEMY_INITIAL_SPEED: 10,
   ENEMY_MAX_SPEED: 30,  // 敵の最大速度
