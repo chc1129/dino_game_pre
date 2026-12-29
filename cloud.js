@@ -25,10 +25,9 @@ function initClouds() {
             Math.random() * (CloudConfig.MAX_Y - CloudConfig.MIN_Y);
 
         clouds.push({
-        image:    cloudImg,
-        posx:     currentPosX,
-        posy:     posy,
-        interval: interval,
+            image: cloudImg,
+            posx:  currentPosX,
+            posy:  posy,
         });
 
         // 次の雲は現在のX座標からinterval分右にずらす（重なり防止）
@@ -63,9 +62,6 @@ function updateClouds() {
         // 出現y座標をランダムに設定
         cloud.posy = CloudConfig.MIN_Y +
             Math.random() * (CloudConfig.MAX_Y - CloudConfig.MIN_Y);
-
-        // 次回の出現間隔を保持
-        cloud.interval = interval;
         }
     });
 }

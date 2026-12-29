@@ -1,0 +1,7 @@
+{
+  "name": "dino_game_pre",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

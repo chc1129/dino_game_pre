@@ -11,6 +11,9 @@ dino game preを作成
 
 ![playgame](img/play_game.gif)
 
+テスト（Node.js 22以上）  
+`npm test`  
+
 参考：  
 Fix the Bits  
 https://you-key69.hatenadiary.jp/entry/20220211/javascript-game-development

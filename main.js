@@ -116,7 +116,7 @@ function keydown(e) {
 
     if (scene === Scenes.Title) {
         if (e.key === " " || e.key === "Enter") {
-        scene = Scenes.GameMain;
+            scene = Scenes.GameMain;
         }
     } else if (scene === Scenes.GameMain) {
         // 地面にいるときのみジャンプ受付（空中での連続ジャンプ防止）
@@ -185,14 +185,8 @@ function playGame() {
 // ゲームリスタート処理
 // GameOver時のキー入力から呼び出される
 function restart() {
-    // 既存のアニメーションループをキャンセル
-    // キャンセルしないとloop()が多重起動してしまう
-    if (animationId !== null) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-    }
-
-    //既存のinit()を利用してゲーム状態を初期化
+    // 既存のinit()を利用してゲーム状態を初期化
+    // 動いているループのキャンセルもinit()の中で行われる
     // player・enemy・cloud・groundの初期化も内部で実施される
     init();
 

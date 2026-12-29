@@ -36,9 +36,16 @@ class Sprite {
     image        = null;  // 表示画像
     posx         = 0;     // X座標
     posy         = 0;     // Y座標
-    r            = 0;     // 当たり判定の半径
+    hitBoxes     = [];    // 当たり判定の四角形（画像の中心が基準）
     speed        = 0;     // 速度
     acceleration = 0;     // 加速度
+
+    // 表示画像と、その画像に合った当たり判定をまとめて切り替える
+    // @param {string} src - 画像ファイルのパス
+    setImage(src) {
+        this.image    = getImage(src);
+        this.hitBoxes = HitBoxes[src]; // config.jsで定義
+    }
 
     // キャラクターの描画処理
     // 画像の中心座標が posx, posy になるように描画する
