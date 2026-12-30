@@ -3,9 +3,11 @@
 Chrome Dinosaur Game をjavascriptの勉強とAIの利用法の勉強を兼ねて  
 dino game preを作成
 
+公開ページ（ダウンロードせずに遊べます。キーボードが必要です）  
+https://chc1129.github.io/dino_game_pre/
+
 遊び方  
-ファイル一式をダウンロード  
-任意のフォルダに格納されたindex.htmlをブラウザで開く  
+公開ページを開く。または、ファイル一式をダウンロードし、index.htmlをブラウザで開く  
 ゲーム開始はスペースボタン押下  
 ゲーム再開始は、ゲームオーバー画面でスペースボタンを押下してタイトルに戻り、もう一度スペースボタン押下  
 
@@ -13,6 +15,7 @@ dino game preを作成
 
 テスト（Node.js 22以上）  
 `npm test`  
+プルリクエストと、mainへの反映のたびにGitHubで自動実行されます  
 
 参考：  
 Fix the Bits  
