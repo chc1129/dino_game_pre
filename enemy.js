@@ -26,9 +26,11 @@ function createEnemy(startX) {
 // @param {Sprite} enemy    - 再配置する敵
 // @param {Sprite[]} enemies - 全敵の配列（最右端座標の取得に使用）
 function respawnEnemy(enemy, enemies) {
-    // 出現間隔をランダムに選択
-    const intervals = GameConfig.ENEMY_INTERVALS;
-    const interval = intervals[Math.floor(Math.random() * intervals.length)];
+    // 速いほど1回のジャンプで進む距離が伸びるため、間隔も速さに応じて広げる
+    // （距離が固定だと、速くなったときに着地も跳び越しもできない配置ができる）
+    const extraGaps = GameConfig.ENEMY_EXTRA_GAPS;
+    const interval = enemy.speed * GameConfig.ENEMY_MIN_GAP_FRAMES +
+        extraGaps[Math.floor(Math.random() * extraGaps.length)];
 
     // 敵スポーン確率テーブルからランダムに敵種類を選択
     const enemyTypeKey = ENEMY_SPAWN_TABLE[Math.floor(Math.random() * ENEMY_SPAWN_TABLE.length)];
