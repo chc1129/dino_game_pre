@@ -16,7 +16,8 @@ const GameConfig = {
   ENEMY_MAX_SPEED: 30,  // 敵の最大速度
   ENEMY_ACCELERATION: 0,
   ENEMY_ACCEL_FACTOR: 100000,
-  ENEMY_INTERVALS: [300, 400, 600], // 敵同士の最低間隔の候補(px)
+  ENEMY_MIN_GAP_FRAMES: 36, // 敵同士の最低間隔(フレーム)。1回のジャンプ(30フレーム)で着地し、次を跳べる長さ
+  ENEMY_EXTRA_GAPS: [0, 100, 300], // 最低間隔に足す距離の候補(px)
   FRAME_COUNTER_RESET:10,
   FRAME_ANIMATION_THRESHOLD:6,
 };

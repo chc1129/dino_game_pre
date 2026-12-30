@@ -51,25 +51,29 @@ test("敵の速度は最大値を超えない", () => {
     assert.equal(run("enemies[0].speed"), run("GameConfig.ENEMY_MAX_SPEED"));
 });
 
-test("敵は画面の外に、決めた間隔以上あけて再配置される", () => {
+test("敵は画面の外に、速さに応じた間隔以上あけて再配置される", () => {
     const { run } = loadGame();
-    const minInterval = run("Math.min(...GameConfig.ENEMY_INTERVALS)");
-    for (let i = 0; i < 500; i++) {
-        run("enemies[0].posx = -51; enemies[1].posx = 900; respawnEnemy(enemies[0], enemies)");
-        assert.ok(run("enemies[0].posx") >= run("GameConfig.ENEMY_START_X"));
-        assert.ok(run("enemies[0].posx") - 900 >= minInterval);
-        const type = run("enemies[0].type");
-        const expected = run(`EnemyImages[EnemyTypes.${type}.imageKey]`);
-        assert.equal(run("enemies[0].hitBoxes") === run(`HitBoxes[${JSON.stringify(expected)}]`), true);
+    for (const speed of [10, 20, 30]) {
+        const minGap = speed * run("GameConfig.ENEMY_MIN_GAP_FRAMES");
+        for (let i = 0; i < 200; i++) {
+            run(`enemies[0].speed = ${speed}; enemies[0].posx = -51; enemies[1].posx = 900;
+                 respawnEnemy(enemies[0], enemies)`);
+            assert.ok(run("enemies[0].posx") >= run("GameConfig.ENEMY_START_X"));
+            assert.ok(run("enemies[0].posx") - 900 >= minGap);
+            const type = run("enemies[0].type");
+            const expected = run(`EnemyImages[EnemyTypes.${type}.imageKey]`);
+            assert.ok(run("enemies[0].hitBoxes") === run(`HitBoxes[${JSON.stringify(expected)}]`));
+        }
     }
 });
 
-// 理想的な操作（あらゆるタイミングのジャンプを試す）でも避けられない回の割合を調べる。
-// 当たり判定・速度・間隔を変えて、理不尽な配置が急に増えたらここで気づける
-test("避けられない配置は1割以下におさまる", () => {
+// あらゆるタイミングのジャンプを試しても避けられない回がないことを確かめる。
+// 操作が2フレーム早くても遅くても避けられることを条件にする。
+// 当たり判定・速度・間隔を変えて、理不尽な配置ができたらここで気づける
+test("避けられない配置が出ない", () => {
     const { run } = loadGame();
-    const rate = run(`(() => {
-        const GAMES = 300, FRAMES = 2600; // 最高速に達するのは2000フレーム
+    const lost = run(`(() => {
+        const GAMES = 300, FRAMES = 2600, MARGIN = 2; // 最高速に達するのは2000フレーム
         // ジャンプ開始から着地までの高さの一覧
         const heights = [GameConfig.GROUND_LEVEL];
         const jumper = createPlayer();
@@ -86,10 +90,14 @@ test("避けられない配置は1割以下におさまる", () => {
             let alive = new Set([0]); // まだ当たっていないジャンプの段階（0は地上）
             for (let f = 0; f < FRAMES && alive.size > 0; f++) {
                 updateEnemies(foes, faraway);
-                const near = foes.filter(e => Math.abs(e.posx - dino.posx) < 130);
+                dino.posx = GameConfig.PLAYER_START_X;
+                const near = foes.filter(e => Math.abs(e.posx - dino.posx) < 230);
                 const safe = heights.map(y => {
                     dino.posy = y;
-                    return !near.some(e => isColliding(dino, e));
+                    return !near.some(e => [-MARGIN, 0, MARGIN].some(shift => {
+                        dino.posx = GameConfig.PLAYER_START_X + shift * e.speed;
+                        return isColliding(dino, e);
+                    }));
                 });
                 const next = new Set();
                 for (const a of alive) {
@@ -103,7 +111,7 @@ test("避けられない配置は1割以下におさまる", () => {
             }
             if (alive.size === 0) lost++;
         }
-        return lost / GAMES;
+        return lost;
     })()`);
-    assert.ok(rate <= 0.1, `避けられない回の割合: ${(rate * 100).toFixed(1)}%`);
+    assert.equal(lost, 0, `300回中${lost}回で避けられない配置が出た`);
 });
