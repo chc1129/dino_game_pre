@@ -15,6 +15,7 @@ function createEnemy(startX) {
     enemy.speed        = GameConfig.ENEMY_INITIAL_SPEED;
     enemy.acceleration = GameConfig.ENEMY_ACCELERATION;
     enemy.type         = 'cactus1';
+    enemy.speedRate    = EnemyTypes.cactus1.speedRate;
 
     return enemy;
 }
@@ -39,6 +40,7 @@ function respawnEnemy(enemy, enemies) {
     enemy.type = enemyTypeKey;
     enemy.setImage(EnemyImages[enemyType.imageKey]);
     enemy.posy = enemyType.posY;
+    enemy.speedRate = enemyType.speedRate;
 
     // アニメーションありの敵(プテラ)はposYリストからランダムに高さを選択
     if (enemyType.isAnimated) {
@@ -46,10 +48,16 @@ function respawnEnemy(enemy, enemies) {
     }
     
     // 画面右端の外側から出現し、他の敵とは最低でもinterval分の間隔をあける
+    // 速さの違う敵は途中で間隔が変わるため、位置ではなく、恐竜に届くまでに
+    // 地面が進む距離で比べる（速い敵ほど遠くから出し、追いついても間隔を保つ）
     const otherEnemy = enemies.find(e => e !== enemy);
     enemy.posx = GameConfig.CANVAS_WIDTH + GameConfig.ENEMY_HALF_WIDTH;
     if (otherEnemy) {
-        enemy.posx = Math.max(enemy.posx, otherEnemy.posx + interval);
+        const otherDistance = (otherEnemy.posx - GameConfig.PLAYER_START_X) / otherEnemy.speedRate;
+        enemy.posx = Math.max(
+            enemy.posx,
+            GameConfig.PLAYER_START_X + (otherDistance + interval) * enemy.speedRate
+        );
     }
 }
 
@@ -80,7 +88,7 @@ function updateEnemies(enemies, player) {
 
     enemies.forEach((enemy) => {
         // 敵の位置更新
-        enemy.posx = enemy.posx - (enemy.speed + enemy.acceleration);
+        enemy.posx = enemy.posx - (enemy.speed + enemy.acceleration) * enemy.speedRate;
 
         // 画面左端から完全に出たら再配置（posxは画像の中心座標）
         if (enemy.posx + GameConfig.ENEMY_HALF_WIDTH < 0) {

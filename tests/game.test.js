@@ -59,12 +59,55 @@ test("敵は画面の外に、速さに応じた間隔以上あけて再配置�
             run(`enemies[0].speed = ${speed}; enemies[0].posx = -51; enemies[1].posx = 900;
                  respawnEnemy(enemies[0], enemies)`);
             assert.ok(run("enemies[0].posx") >= run("GameConfig.ENEMY_START_X"));
-            assert.ok(run("enemies[0].posx") - 900 >= minGap);
+            // 恐竜に届くまでに地面が進む距離で比べる（先の敵はサボテンで、900 - 100 = 800px）
+            const distance = run("(enemies[0].posx - GameConfig.PLAYER_START_X) / enemies[0].speedRate");
+            assert.ok(distance - 800 >= minGap - 0.001); // 小数の計算誤差を許す
             const type = run("enemies[0].type");
             const expected = run(`EnemyImages[EnemyTypes.${type}.imageKey]`);
             assert.ok(run("enemies[0].hitBoxes") === run(`HitBoxes[${JSON.stringify(expected)}]`));
         }
     }
+});
+
+test("プテラは地面の1.2倍、サボテンは地面と同じ速さで動く", () => {
+    const { run } = loadGame();
+    const moved = type => run(`(() => {
+        const e = createEnemy(1000);
+        e.type = "${type}";
+        e.speedRate = EnemyTypes.${type}.speedRate;
+        updateEnemies([e], player);
+        return 1000 - e.posx;
+    })()`);
+    const ground = run("GameConfig.ENEMY_INITIAL_SPEED");
+    assert.equal(moved("pteranodon"), ground * 1.2);
+    for (const type of ["cactus1", "cactus2", "cactus3"]) assert.equal(moved(type), ground);
+});
+
+test("速いプテラが前の敵に追いついても、恐竜に届く間隔は保たれる", () => {
+    const { run } = loadGame();
+    // 敵が恐竜の位置に届いたフレームを記録し、間隔の最小値を調べる
+    const minFrames = run(`(() => {
+        const faraway = createPlayer();
+        faraway.posx = -9999;
+        let min = Infinity;
+        for (let n = 0; n < 100; n++) {
+            const foes = [0, 400].map(x => createEnemy(GameConfig.ENEMY_START_X + x));
+            let last = -Infinity;
+            for (let f = 0; f < 2600; f++) {
+                const before = foes.map(e => e.posx);
+                updateEnemies(foes, faraway);
+                foes.forEach((e, i) => {
+                    if (before[i] > GameConfig.PLAYER_START_X && e.posx <= GameConfig.PLAYER_START_X) {
+                        min = Math.min(min, f - last);
+                        last = f;
+                    }
+                });
+                updateEnemySpeed(foes, f + 1);
+            }
+        }
+        return min;
+    })()`);
+    assert.ok(minFrames > 30, `最小の間隔: ${minFrames}フレーム`); // ジャンプは30フレーム
 });
 
 // あらゆるタイミングのジャンプを試しても避けられない回がないことを確かめる。
@@ -95,7 +138,7 @@ test("避けられない配置が出ない", () => {
                 const safe = heights.map(y => {
                     dino.posy = y;
                     return !near.some(e => [-MARGIN, 0, MARGIN].some(shift => {
-                        dino.posx = GameConfig.PLAYER_START_X + shift * e.speed;
+                        dino.posx = GameConfig.PLAYER_START_X + shift * e.speed * e.speedRate;
                         return isColliding(dino, e);
                     }));
                 });

@@ -39,6 +39,7 @@ class Sprite {
     hitBoxes     = [];    // 当たり判定の四角形（画像の中心が基準）
     speed        = 0;     // 速度
     acceleration = 0;     // 加速度
+    speedRate    = 1;     // 移動速度の倍率（敵の種類ごとに変える）
 
     // 表示画像と、その画像に合った当たり判定をまとめて切り替える
     // @param {string} src - 画像ファイルのパス

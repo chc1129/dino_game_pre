@@ -30,24 +30,28 @@ const Scenes = {
 };
 
 // Enemy types
+// speedRate: 地面のスクロール速度に対する倍率
 const EnemyTypes = {
   // サボテン1
   cactus1: {
     imageKey: 'enemy01',
     posY:400,
     isAnimated: false,
+    speedRate: 1,
   },
   // サボテン2
   cactus2: {
     imageKey: 'enemy02',
     posY:400,
     isAnimated: false,
+    speedRate: 1,
   },
   // サボテン3
   cactus3: {
     imageKey: 'enemy03',
     posY:410,
     isAnimated: false,
+    speedRate: 1,
   },
   // プテラノドン
   pteranodon: {
@@ -55,6 +59,7 @@ const EnemyTypes = {
     animImageKey: 'enemy05', // 羽ばたきのもう1枚
     posYList: [300, 350, 400],
     isAnimated: true,
+    speedRate: 1.2, // 地面の1.2倍の速さで飛んでくる
   }
 };
 
