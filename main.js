@@ -6,13 +6,11 @@
 let canvas, g;
 let player;
 let enemies = [];
-let gameOverImg;
 let frameCnt, score;
 let scene;
 let jumpPressed = false;
 let jumpBuffer = 0; // 先行入力の残りフレーム数（0なら入力なし）
 let groundTiles = [];
-let groundTileWidth = 0;
 let clouds = [];
 let animationId = null;
 let lastTime    = null; // 前回のloop()の時刻
@@ -20,6 +18,8 @@ let elapsed     = 0;    // まだ更新に使っていない経過時間(ms)
 
 // ゲーム起動時の処理
 window.onload = function () {
+    applyThemeToPage(); // theme-loader.jsで定義
+
     canvas = document.getElementById("gamecanvas");
     g = canvas.getContext("2d");
 
@@ -70,12 +70,10 @@ function init() {
 
     // 敵を2体生成して配列に格納
     enemies = [];
-    [GameConfig.ENEMY_START_X, GameConfig.ENEMY_START_X + 400].forEach(startX => {
-        enemies.push(createEnemy(startX)); // enemy.jsで定義
+    const startX = GameConfig.CANVAS_WIDTH + ENEMY_HALF_WIDTH; // 画面右端の外側
+    [startX, startX + GameConfig.ENEMY_START_GAP].forEach(posx => {
+        enemies.push(createEnemy(posx)); // enemy.jsで定義
     });
-
-    // ゲームオーバー画像
-    gameOverImg = getImage(CharacterImages.chrgameover);
 
     initClouds();  // cloud.jsで定義
     initGround();  // ground.jsで定義
@@ -99,9 +97,9 @@ function draw() {
     if      (scene === Scenes.Title)    { drawTitle(g);                         }
     else if (scene === Scenes.GameMain) { drawGame(g, player, enemies, score);  }
     else if (scene === Scenes.GameOver) {
-        // 走る恐竜とゲームオーバー画像が重ならないよう、playerは描画しない
+        // プレイヤーを一番手前に出すため、drawGame()ではなくdrawGameOver()で描画する
         drawGame(g, null, enemies, score);
-        drawGameOver(g, player, gameOverImg);
+        drawGameOver(g, player);
     }
     // GameOverはdrawGame()の上にdrawGameOver()をオーバーレイ
 }
@@ -123,7 +121,7 @@ function keydown(e) {
     } else if (scene === Scenes.GameMain) {
         if (!JUMP_KEYS.includes(e.key)) return;
 
-        if (player.posy < GameConfig.GROUND_LEVEL) {
+        if (isInAir(player)) {
             // 空中では跳ばず、着地の直前なら着地と同時に跳べるよう覚えておく
             // （押しっぱなしの自動リピートは、新しい入力として扱わない）
             if (!e.repeat) jumpBuffer = GameConfig.JUMP_BUFFER_FRAMES;
@@ -173,6 +171,7 @@ function playGame() {
         // ゲームオーバー処理
         scene = Scenes.GameOver;
         enemies.forEach(e => { e.speed = 0; e.acceleration = 0; });
+        player.setImage(Theme.player.gameOver, Theme.player.size);
         player.speed        = 0;
         player.acceleration = 0;
         jumpPressed         = false;

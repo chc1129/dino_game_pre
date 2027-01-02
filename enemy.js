@@ -9,17 +9,25 @@
 function createEnemy(startX) {
     const enemy = new Sprite();
 
-    enemy.setImage(EnemyImages.enemy01);
-    enemy.posx         = startX;
-    enemy.posy         = GameConfig.GROUND_LEVEL;
-    enemy.speed        = GameConfig.ENEMY_INITIAL_SPEED;
-    enemy.acceleration = GameConfig.ENEMY_ACCELERATION;
-    enemy.type         = 'cactus1';
-    enemy.speedRate    = EnemyTypes.cactus1.speedRate;
+    setEnemyType(enemy, Object.keys(Theme.enemies)[0]); // 最初はテーマの一番上の敵
+    enemy.posx  = startX;
+    enemy.speed = GameConfig.ENEMY_INITIAL_SPEED;
 
     return enemy;
 }
 
+
+// 敵の種類を切り替える（画像・高さ・速さの倍率をまとめて変える）
+// @param {Sprite} enemy
+// @param {string} type - テーマのenemiesに書いた敵の名前
+function setEnemyType(enemy, type) {
+    const { images, size, altitudes, speedRate } = Theme.enemies[type];
+
+    enemy.type      = type;
+    enemy.speedRate = speedRate;
+    enemy.setImage(images[0], size);
+    enemy.posy      = enemy.groundPosY(altitudes[Math.floor(Math.random() * altitudes.length)]);
+}
 
 
 // 画面外に出た敵を再配置する
@@ -34,24 +42,13 @@ function respawnEnemy(enemy, enemies) {
         extraGaps[Math.floor(Math.random() * extraGaps.length)];
 
     // 敵スポーン確率テーブルからランダムに敵種類を選択
-    const enemyTypeKey = ENEMY_SPAWN_TABLE[Math.floor(Math.random() * ENEMY_SPAWN_TABLE.length)];
-    const enemyType = EnemyTypes[enemyTypeKey];
+    setEnemyType(enemy, ENEMY_SPAWN_TABLE[Math.floor(Math.random() * ENEMY_SPAWN_TABLE.length)]);
 
-    enemy.type = enemyTypeKey;
-    enemy.setImage(EnemyImages[enemyType.imageKey]);
-    enemy.posy = enemyType.posY;
-    enemy.speedRate = enemyType.speedRate;
-
-    // アニメーションありの敵(プテラ)はposYリストからランダムに高さを選択
-    if (enemyType.isAnimated) {
-        enemy.posy = enemyType.posYList[Math.floor(Math.random() * enemyType.posYList.length)];
-    }
-    
     // 画面右端の外側から出現し、他の敵とは最低でもinterval分の間隔をあける
-    // 速さの違う敵は途中で間隔が変わるため、位置ではなく、恐竜に届くまでに
+    // 速さの違う敵は途中で間隔が変わるため、位置ではなく、プレイヤーに届くまでに
     // 地面が進む距離で比べる（速い敵ほど遠くから出し、追いついても間隔を保つ）
     const otherEnemy = enemies.find(e => e !== enemy);
-    enemy.posx = GameConfig.CANVAS_WIDTH + GameConfig.ENEMY_HALF_WIDTH;
+    enemy.posx = GameConfig.CANVAS_WIDTH + ENEMY_HALF_WIDTH;
     if (otherEnemy) {
         const otherDistance = (otherEnemy.posx - GameConfig.PLAYER_START_X) / otherEnemy.speedRate;
         enemy.posx = Math.max(
@@ -62,19 +59,13 @@ function respawnEnemy(enemy, enemies) {
 }
 
 
-// 敵のアニメーション更新（プテラのパタパタ）
+// 敵のアニメーション更新（2枚の画像を交互に表示）
 // @param {Sprite[]} enemies - 全敵の配列
 // @param {number} frameCnt  - フレームカウンタ
 function updateEnemyAnimation(enemies, frameCnt) {
     enemies.forEach(enemy => {
-        const enemyType = EnemyTypes[enemy.type];
-        if (!enemyType.isAnimated) return;
-
-        // フレームカウンタで画像を交互に切り替え
-        const imageKey = frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD
-            ? enemyType.imageKey
-            : enemyType.animImageKey;
-        enemy.setImage(EnemyImages[imageKey]);
+        const { images, size } = Theme.enemies[enemy.type];
+        enemy.setImage(pickAnimationImage(images, frameCnt), size);
     });
 }
 
@@ -91,7 +82,7 @@ function updateEnemies(enemies, player) {
         enemy.posx = enemy.posx - (enemy.speed + enemy.acceleration) * enemy.speedRate;
 
         // 画面左端から完全に出たら再配置（posxは画像の中心座標）
-        if (enemy.posx + GameConfig.ENEMY_HALF_WIDTH < 0) {
+        if (enemy.posx + ENEMY_HALF_WIDTH < 0) {
             respawnEnemy(enemy, enemies);
             return;
         }

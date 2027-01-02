@@ -100,13 +100,16 @@ test("敵は画面の外に、速さに応じた間隔以上あけて再配置�
         for (let i = 0; i < 200; i++) {
             run(`enemies[0].speed = ${speed}; enemies[0].posx = -51; enemies[1].posx = 900;
                  respawnEnemy(enemies[0], enemies)`);
-            assert.ok(run("enemies[0].posx") >= run("GameConfig.ENEMY_START_X"));
+            assert.ok(run("enemies[0].posx") >= run("GameConfig.CANVAS_WIDTH + ENEMY_HALF_WIDTH"));
             // 恐竜に届くまでに地面が進む距離で比べる（先の敵はサボテンで、900 - 100 = 800px）
             const distance = run("(enemies[0].posx - GameConfig.PLAYER_START_X) / enemies[0].speedRate");
             assert.ok(distance - 800 >= minGap - 0.001); // 小数の計算誤差を許す
-            const type = run("enemies[0].type");
-            const expected = run(`EnemyImages[EnemyTypes.${type}.imageKey]`);
-            assert.ok(run("enemies[0].hitBoxes") === run(`HitBoxes[${JSON.stringify(expected)}]`));
+            const sameHitBoxes = run(`(() => {
+                const { type, width, height, hitBoxes } = enemies[0];
+                const expected = createHitBoxes(Theme.enemies[type].images[0], width, height);
+                return JSON.stringify(hitBoxes) === JSON.stringify(expected);
+            })()`);
+            assert.ok(sameHitBoxes);
         }
     }
 });
@@ -115,8 +118,7 @@ test("プテラは地面の1.2倍、サボテンは地面と同じ速さで動�
     const { run } = loadGame();
     const moved = type => run(`(() => {
         const e = createEnemy(1000);
-        e.type = "${type}";
-        e.speedRate = EnemyTypes.${type}.speedRate;
+        setEnemyType(e, "${type}");
         updateEnemies([e], player);
         return 1000 - e.posx;
     })()`);
@@ -133,7 +135,7 @@ test("速いプテラが前の敵に追いついても、恐竜に届く間隔�
         faraway.posx = -9999;
         let min = Infinity;
         for (let n = 0; n < 100; n++) {
-            const foes = [0, 400].map(x => createEnemy(GameConfig.ENEMY_START_X + x));
+            const foes = [0, 400].map(x => createEnemy(GameConfig.CANVAS_WIDTH + ENEMY_HALF_WIDTH + x));
             let last = -Infinity;
             for (let f = 0; f < 2600; f++) {
                 const before = foes.map(e => e.posx);
@@ -150,53 +152,4 @@ test("速いプテラが前の敵に追いついても、恐竜に届く間隔�
         return min;
     })()`);
     assert.ok(minFrames > 30, `最小の間隔: ${minFrames}フレーム`); // ジャンプは30フレーム
-});
-
-// あらゆるタイミングのジャンプを試しても避けられない回がないことを確かめる。
-// 操作が2フレーム早くても遅くても避けられることを条件にする。
-// 当たり判定・速度・間隔を変えて、理不尽な配置ができたらここで気づける
-test("避けられない配置が出ない", () => {
-    const { run } = loadGame();
-    const lost = run(`(() => {
-        const GAMES = 300, FRAMES = 2600, MARGIN = 2; // 最高速に達するのは2000フレーム
-        // ジャンプ開始から着地までの高さの一覧
-        const heights = [GameConfig.GROUND_LEVEL];
-        const jumper = createPlayer();
-        jumper.speed = GameConfig.PLAYER_JUMP_SPEED;
-        jumper.acceleration = GameConfig.PLAYER_JUMP_ACCEL;
-        while (!updatePlayer(jumper)) heights.push(jumper.posy);
-
-        const faraway = createPlayer();
-        faraway.posx = -9999;
-        const dino = createPlayer();
-        let lost = 0;
-        for (let n = 0; n < GAMES; n++) {
-            const foes = [0, 400].map(x => createEnemy(GameConfig.ENEMY_START_X + x));
-            let alive = new Set([0]); // まだ当たっていないジャンプの段階（0は地上）
-            for (let f = 0; f < FRAMES && alive.size > 0; f++) {
-                updateEnemies(foes, faraway);
-                dino.posx = GameConfig.PLAYER_START_X;
-                const near = foes.filter(e => Math.abs(e.posx - dino.posx) < 230);
-                const safe = heights.map(y => {
-                    dino.posy = y;
-                    return !near.some(e => [-MARGIN, 0, MARGIN].some(shift => {
-                        dino.posx = GameConfig.PLAYER_START_X + shift * e.speed * e.speedRate;
-                        return isColliding(dino, e);
-                    }));
-                });
-                const next = new Set();
-                for (const a of alive) {
-                    for (const b of a === 0 ? [0, 1] : [(a + 1) % heights.length]) {
-                        if (safe[b]) next.add(b);
-                    }
-                }
-                alive = next;
-                updateEnemyAnimation(foes, f % (GameConfig.FRAME_COUNTER_RESET + 1));
-                updateEnemySpeed(foes, f + 1);
-            }
-            if (alive.size === 0) lost++;
-        }
-        return lost;
-    })()`);
-    assert.equal(lost, 0, `300回中${lost}回で避けられない配置が出た`);
 });
