@@ -3,23 +3,31 @@
 // 各シーンの描画処理
 // ============================================================
 
+// index.html?hitbox で開くと、当たり判定を赤い枠で表示する（画像を差し替えたときの確認用）
+const SHOW_HIT_BOXES = new URLSearchParams(location.search).has("hitbox");
+
+// 背景を塗りつぶす
+function drawBackground(g) {
+    g.fillStyle = Theme.colors.background;
+    g.fillRect(0, 0, GameConfig.CANVAS_WIDTH, GameConfig.CANVAS_HEIGHT);
+}
+
+// 文字を左右中央に描画する
+// @param {string} label - 表示する文字
+// @param {number} size  - 文字の大きさ(pt)
+// @param {number} y     - 文字の下端のy座標
+function drawCenteredText(g, label, size, y) {
+    g.fillStyle = Theme.colors.text;
+    g.font = `${size}pt Arial Black`;
+    g.fillText(label, (GameConfig.CANVAS_WIDTH - g.measureText(label).width) / 2, y);
+}
+
+
 // タイトル画面の描画
 function drawTitle(g) {
-    g.fillStyle = "rgb(200,200,200)";
-    g.fillRect(0, 0, GameConfig.CANVAS_WIDTH, GameConfig.CANVAS_HEIGHT);
-
-    // タイトル
-    g.fillStyle = "rgb(255,255,255)";  
-    g.font = "24pt Arial Black";
-    let titleLabel = "dino game";
-    let titleLabelWidth = g.measureText(titleLabel).width;
-    g.fillText(titleLabel, (GameConfig.CANVAS_WIDTH - titleLabelWidth) / 2, GameConfig.CANVAS_HEIGHT / 2 - 20);
-
-    g.font = "16pt Arial Black";
-    let startLabel = "スペースキーでスタート";
-    let startLabelWidth = g.measureText(startLabel).width;
-    g.fillText(startLabel, (GameConfig.CANVAS_WIDTH - startLabelWidth) / 2, GameConfig.CANVAS_HEIGHT / 2 + 20);
-
+    drawBackground(g);
+    drawCenteredText(g, Theme.title, 24, GameConfig.CANVAS_HEIGHT / 2 - 20);
+    drawCenteredText(g, Theme.text.start, 16, GameConfig.CANVAS_HEIGHT / 2 + 20);
 }
 
 
@@ -27,55 +35,28 @@ function drawTitle(g) {
 // 背景→雲→地面→キャラ・敵→スコアの順に描画する（手前のものを後に描く）
 // playerがnullの場合はプレイヤーを描画しない（ゲームオーバー時）
 function drawGame(g, player, enemies, score) {
-    // 背景クリア
-    g.fillStyle = "rgb(200,200,200)";
-    g.fillRect(0, 0, GameConfig.CANVAS_WIDTH, GameConfig.CANVAS_HEIGHT);
+    drawBackground(g);
 
     // 雲（最背面）
     drawClouds(g);
     // 地面
     drawGround(g);
 
-    // キャラクタ描画
-    if (player) player.draw(g);
-
-    // 敵描画
-    // enemiesがnull・undefinedの場合に備えてガード処理を追加
-    if (enemies && enemies.length > 0) {
-        enemies.forEach(enemy => enemy.draw(g));
-    }
+    // キャラクタ・敵描画
+    const sprites = player ? [player, ...enemies] : enemies;
+    sprites.forEach(sprite => sprite.draw(g));
+    if (SHOW_HIT_BOXES) sprites.forEach(sprite => sprite.drawHitBoxes(g));
 
     // スコア（最前面）
-    g.fillStyle = "rgb(255,255,255)";
+    g.fillStyle = Theme.colors.text;
     g.font = "16pt Arial Black";
-    const scoreLabel      = "SCORE: " + score;
-
-    const scoreLabelWidth = g.measureText(scoreLabel).width;
-    g.fillText(scoreLabel, GameConfig.CANVAS_WIDTH - scoreLabelWidth - 20, 40);
-
+    const scoreLabel = Theme.text.score + score;
+    g.fillText(scoreLabel, GameConfig.CANVAS_WIDTH - g.measureText(scoreLabel).width - 20, 40);
 }
 
 
-function drawGameOver(g, player, gameOverImg) {
-    // ゲームオーバー画面描画
-    g.fillStyle = "rgb(255,255,255)";
-    g.font = "24pt Arial Black";
-
-    let gameOverLabel = "GAME OVER!!!";
-    let gameOverLabelwidth = g.measureText(gameOverLabel).width;
-
-    g.fillText(gameOverLabel,
-        (GameConfig.CANVAS_WIDTH - gameOverLabelwidth) / 2,
-        GameConfig.CANVAS_HEIGHT / 2);
-
-    // ゲームオーバー用のキャラクタ画像を描画
-    if (isImageReady(gameOverImg)) {
-        g.drawImage(
-            gameOverImg,
-            player.posx - gameOverImg.width  / 2, // playerの座標に合わせて描画
-            player.posy - gameOverImg.height / 2
-        );
-    }
+// ゲームオーバー画面の描画（ゲーム画面の上に重ねる）
+function drawGameOver(g, player) {
+    drawCenteredText(g, Theme.text.gameOver, 24, GameConfig.CANVAS_HEIGHT / 2);
+    player.draw(g); // 画像はゲームオーバーになったときに切り替え済み
 }
-
-

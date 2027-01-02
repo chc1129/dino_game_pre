@@ -9,9 +9,6 @@
 function initClouds() {
     clouds = [];
 
-    // 雲画像（全雲で共有）
-    const cloudImg = getImage(CloudImages.cloud1);
-
     // 1つ目の起点X座標をランダムに設定
     let currentPosX = Math.random() * GameConfig.CANVAS_WIDTH;
 
@@ -20,19 +17,21 @@ function initClouds() {
         const interval = CloudConfig.MIN_INTERVAL +
             Math.random() * (CloudConfig.MAX_INTERVAL - CloudConfig.MIN_INTERVAL);
 
-        // 出現y座標をランダムに設定
-        const posy = CloudConfig.MIN_Y +
-            Math.random() * (CloudConfig.MAX_Y - CloudConfig.MIN_Y);
-
         clouds.push({
-            image: cloudImg,
-            posx:  currentPosX,
-            posy:  posy,
+            posx: currentPosX,
+            posy: randomCloudPosY(),
         });
 
         // 次の雲は現在のX座標からinterval分右にずらす（重なり防止）
         currentPosX += interval;
     }
+}
+
+
+// 雲の出現y座標を、テーマで決めた範囲からランダムに選ぶ
+function randomCloudPosY() {
+    const [min, max] = Theme.cloud.posY;
+    return min + Math.random() * (max - min);
 }
 
 
@@ -43,11 +42,8 @@ function updateClouds() {
         // 敵とは独立した固定速度でスクロール（視差効果）
         cloud.posx -= CloudConfig.SPEED;
 
-        // 画像ロード完了済みの場合はwidthを使用、未ロード時は0として扱う
-        const imageWidth = cloud.image.complete ? cloud.image.width : 0;
-
         // 雲が画面左端から完全に出たら、右端に新しい雲を追加
-        if (cloud.posx + imageWidth < 0) {
+        if (cloud.posx + Theme.cloud.size[0] < 0) {
 
         // 現在の雲の中で最も右にある雲を見つける
         const maxPosX = Math.max(...clouds.map(c => c.posx));
@@ -60,8 +56,7 @@ function updateClouds() {
         cloud.posx = Math.max(maxPosX, GameConfig.CANVAS_WIDTH) + interval;
 
         // 出現y座標をランダムに設定
-        cloud.posy = CloudConfig.MIN_Y +
-            Math.random() * (CloudConfig.MAX_Y - CloudConfig.MIN_Y);
+        cloud.posy = randomCloudPosY();
         }
     });
 }
@@ -69,12 +64,9 @@ function updateClouds() {
 
 
 // 雲の描画
-// 画像ロード完了済みの雲のみ描画する
 function drawClouds(g) {
     clouds.forEach(cloud => {
-        if (isImageReady(cloud.image)) {
-        g.drawImage(cloud.image, cloud.posx, cloud.posy);
-        }
+        drawImageInBox(g, getImage(Theme.cloud.image), cloud.posx, cloud.posy, Theme.cloud.size);
     });
 }
 

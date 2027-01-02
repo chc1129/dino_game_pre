@@ -3,6 +3,11 @@
 // プレイヤーの初期化・更新・アニメーション処理
 // ============================================================
 
+// プレイヤーが空中にいるか
+function isInAir(player) {
+    return player.posy < player.groundPosY();
+}
+
 // プレイヤーの移動・着地処理
 // @param {Sprite} player - プレイヤーのSpriteオブジェクト
 // @returns {boolean} 着地したかどうか
@@ -11,9 +16,9 @@ function updatePlayer(player) {
     player.speed += player.acceleration;
     player.posy  += player.speed;
 
-    // GROUND_LEVELを超えたら着地処理
-    if (player.posy > GameConfig.GROUND_LEVEL) {
-        player.posy = GameConfig.GROUND_LEVEL;
+    // 地面より下がったら着地処理
+    if (player.posy > player.groundPosY()) {
+        player.posy = player.groundPosY();
         player.speed = 0;
         player.acceleration = 0;
         return true; // 着地した
@@ -21,22 +26,13 @@ function updatePlayer(player) {
     return false; // 空中にいる
 }
 
-// プレイヤーのアニメーション更新(dinoトコトコ)
+// プレイヤーのアニメーション更新(トコトコ)
 // ジャンプ中・走り中でそれぞれ画像を切り替える
 // @param {Sprite} player  - プレイヤーのSpriteオブジェクト
 // @param {number} frameCnt - フレームカウンタ
 function updatePlayerAnimation(player, frameCnt) {
-    if (player.posy < GameConfig.GROUND_LEVEL) {
-        // 空中（ジャンプ中）はジャンプ画像を表示
-        player.setImage(CharacterImages.chrJump);
-    } else {
-        // 地面では走りアニメーションを交互に切り替え
-        if (frameCnt <= GameConfig.FRAME_ANIMATION_THRESHOLD) {
-            player.setImage(CharacterImages.chrRun1);
-        } else {
-            player.setImage(CharacterImages.chrRun2);
-        }
-    }
+    const { run, jump, size } = Theme.player;
+    player.setImage(isInAir(player) ? jump : pickAnimationImage(run, frameCnt), size);
 }
 
 
@@ -46,11 +42,9 @@ function createPlayer() {
     // Spriteインスタンスの生成もplayer.js内で完結させる
     const player = new Sprite();
 
-    player.setImage(CharacterImages.chrRun1);
-    player.posx         = GameConfig.PLAYER_START_X;
-    player.posy         = GameConfig.PLAYER_START_Y;
-    player.speed        = GameConfig.PLAYER_INITIAL_SPEED;
-    player.acceleration = GameConfig.PLAYER_INITIAL_ACCEL;
+    player.setImage(Theme.player.run[0], Theme.player.size);
+    player.posx = GameConfig.PLAYER_START_X;
+    player.posy = player.groundPosY();
 
     return player; // 生成したインスタンスを返す
 }
