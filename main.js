@@ -10,6 +10,7 @@ let gameOverImg;
 let frameCnt, score;
 let scene;
 let jumpPressed = false;
+let jumpBuffer = 0; // 先行入力の残りフレーム数（0なら入力なし）
 let groundTiles = [];
 let groundTileWidth = 0;
 let clouds = [];
@@ -83,6 +84,7 @@ function init() {
     score       = 0;
     frameCnt    = 0;
     jumpPressed = false;
+    jumpBuffer  = 0;
 }
 
 
@@ -119,14 +121,14 @@ function keydown(e) {
             scene = Scenes.GameMain;
         }
     } else if (scene === Scenes.GameMain) {
-        // 地面にいるときのみジャンプ受付（空中での連続ジャンプ防止）
-        if (!jumpPressed &&
-            player.posy >= GameConfig.GROUND_LEVEL &&
-            JUMP_KEYS.includes(e.key)) {
+        if (!JUMP_KEYS.includes(e.key)) return;
 
-            jumpPressed         = true;
-            player.speed        = GameConfig.PLAYER_JUMP_SPEED;
-            player.acceleration = GameConfig.PLAYER_JUMP_ACCEL;
+        if (player.posy < GameConfig.GROUND_LEVEL) {
+            // 空中では跳ばず、着地の直前なら着地と同時に跳べるよう覚えておく
+            // （押しっぱなしの自動リピートは、新しい入力として扱わない）
+            if (!e.repeat) jumpBuffer = GameConfig.JUMP_BUFFER_FRAMES;
+        } else if (!jumpPressed) {
+            startJump();
         }
     } else if (scene === Scenes.GameOver) {
         // GameOver時にスペース・エンターでリスタート
@@ -135,6 +137,15 @@ function keydown(e) {
             return;
         }
     }
+}
+
+
+// ジャンプ開始
+function startJump() {
+    jumpPressed         = true;
+    jumpBuffer          = 0;
+    player.speed        = GameConfig.PLAYER_JUMP_SPEED;
+    player.acceleration = GameConfig.PLAYER_JUMP_ACCEL;
 }
 
 
@@ -150,7 +161,11 @@ function keyup(e) {
 function playGame() {
     // プレイヤー移動・着地判定
     const isLanded = updatePlayer(player); // player.jsで定義
-    if (isLanded) jumpPressed = false;
+    if (isLanded) {
+        jumpPressed = false;
+        if (jumpBuffer > 0) startJump(); // 先行入力があれば、着地と同時に跳ぶ
+    }
+    if (jumpBuffer > 0) jumpBuffer--;
 
     // 敵の移動・再配置・当たり判定
     const isHit = updateEnemies(enemies, player); // enemy.jsで定義

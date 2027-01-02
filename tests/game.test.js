@@ -32,6 +32,48 @@ test("空中ではもう一度ジャンプできない", () => {
     assert.equal(run("player.speed"), speed);
 });
 
+// 1回目のジャンプの着地よりframes前にもう一度押し、着地の次のフレームで跳んでいるかを返す
+function jumpsAgain(frames, repeat = false) {
+    const { run, press, release } = loadGame();
+    press(" ");
+    run("enemies.forEach(e => { e.posx = 5000; })");
+    press(" ");
+    if (!repeat) release(" ");
+    for (let i = 0; i < 30 - frames; i++) run("update()"); // ジャンプは30フレームで着地する
+    press(" ", repeat);
+    if (!repeat) release(" ");
+    for (let i = 0; i < frames; i++) run("update()");
+    assert.equal(run("player.posy"), 400);
+    run("update()");
+    return run("player.posy") < 400;
+}
+
+test("着地の直前に押したジャンプは、着地と同時に跳ぶ", () => {
+    for (let frames = 1; frames <= 6; frames++) {
+        assert.equal(jumpsAgain(frames), true, `${frames}フレーム前`);
+    }
+});
+
+test("早すぎるジャンプ入力や、押しっぱなしの自動リピートは先行入力にしない", () => {
+    assert.equal(jumpsAgain(7), false);
+    assert.equal(jumpsAgain(15), false);
+    assert.equal(jumpsAgain(3, true), false);
+});
+
+test("先行入力は、ゲームオーバー後の次のゲームに残らない", () => {
+    const { run, press } = loadGame();
+    press(" ");
+    press(" ");
+    run("update()");
+    press(" ");
+    run("enemies[0].posx = player.posx; enemies[0].posy = player.posy; update()");
+    assert.equal(run("scene"), "GameOver");
+    press(" ");
+    press(" ");
+    run("update()");
+    assert.equal(run("player.posy"), 400);
+});
+
 test("敵に当たるとゲームオーバーになり、押しっぱなしでは再開しない", () => {
     const { run, press } = loadGame();
     press(" ");
