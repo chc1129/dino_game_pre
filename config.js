@@ -10,6 +10,7 @@ const GameConfig = {
   PLAYER_INITIAL_ACCEL: 0,
   PLAYER_JUMP_SPEED: -23,
   PLAYER_JUMP_ACCEL: 1.5,
+  JUMP_BUFFER_FRAMES: 6,    // 着地の何フレーム前までのジャンプ入力を受け付けるか（約0.1秒）
   ENEMY_HALF_WIDTH: 50,  // 敵画像の幅の半分（最大幅99pxのサボテン3に合わせる）
   ENEMY_START_X: 1074,   // 画面右端の外側（CANVAS_WIDTH + ENEMY_HALF_WIDTH）
   ENEMY_INITIAL_SPEED: 10,
